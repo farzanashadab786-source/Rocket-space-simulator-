@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Desi Space Agency 🚀</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { margin: 0; background: #050505; color: white; font-family: sans-serif; overflow: hidden; }
+        #space { width: 100vw; height: 100vh; position: relative; display: none; background: url('https://i.imgur.com/8Q6S2eX.png'); }
+        
+        /* The Rocket */
+        #rocket { position: absolute; bottom: 50px; left: 50%; width: 40px; transition: transform 0.1s; }
+        
+        /* UI Controls */
+        .controls { position: fixed; bottom: 20px; width: 100%; display: flex; justify-content: space-around; }
+        .btn { background: rgba(255,255,255,0.2); border: 2px solid white; color: white; padding: 15px; border-radius: 10px; }
+        
+        #thrust-panel { position: fixed; right: 10px; top: 30%; display: flex; flex-direction: column; align-items: center; }
+        #thrust-slider { appearance: slider-vertical; width: 30px; height: 200px; }
+        
+        #launch-screen { text-align: center; padding-top: 50px; }
+        .part { border: 1px solid gray; padding: 10px; margin: 5px; display: inline-block; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="launch-screen">
+        <h1>🚀 ROCKET BUILDER</h1>
+        <div id="garage">
+            <div class="part" onclick="addPart('📦 Capsule')">📦 Capsule</div>
+            <div class="part" onclick="addPart('🛢️ Fuel Tank')">🛢️ Fuel Tank</div>
+            <div class="part" onclick="addPart('🔥 Engine')">🔥 Engine</div>
+        </div>
+        <p id="build-status">No parts connected...</p>
+        <button class="btn" style="background: #238636;" onclick="startLaunch()">LAUNCH! 🚀</button>
+    </div>
+
+    <div id="space">
+        <div id="rocket">🚀</div>
+        
+        <div id="thrust-panel">
+            <span>ON/OFF</span>
+            <input type="range" id="thrust-slider" min="0" max="100" value="0">
+            <span>THRUST</span>
+        </div>
+
+        <div class="controls">
+            <button class="btn" onmousedown="move(-10)" onmouseup="stopMove()">LEFT ⬅️</button>
+            <button class="btn" onmousedown="move(10)" onmouseup="stopMove()">RIGHT ➡️</button>
+        </div>
+    </div>
+
+    <script>
+        let speed = 0;
+        let rocketPos = 50;
+
+        function addPart(name) {
+            document.getElementById('build-status').innerText += " + " + name;
+        }
+
+        function startLaunch() {
+            document.getElementById('launch-screen').style.display = 'none';
+            document.getElementById('space').style.display = 'block';
+        }
+
+        function move(dir) {
+            rocketPos += dir;
+            document.getElementById('rocket').style.left = rocketPos + '%';
+        }
+    </script>
+</body>
+</html>
