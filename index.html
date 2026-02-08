@@ -1,70 +1,106 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Desi Space Agency 🚀</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SpaceX Desi Simulator 🚀</title>
     <style>
-        body { margin: 0; background: #050505; color: white; font-family: sans-serif; overflow: hidden; }
-        #space { width: 100vw; height: 100vh; position: relative; display: none; background: url('https://i.imgur.com/8Q6S2eX.png'); }
+        body { margin: 0; background: #050b14; color: white; font-family: sans-serif; overflow: hidden; touch-action: none; }
         
-        /* The Rocket */
-        #rocket { position: absolute; bottom: 50px; left: 50%; width: 40px; transition: transform 0.1s; }
+        /* 1. BUILDER SCREEN (Garage) */
+        #builder { width: 100vw; height: 100vh; background: #1a1a2e; display: flex; }
+        #parts-menu { width: 80px; background: #16213e; border-right: 2px solid #444; padding: 10px; display: flex; flex-direction: column; gap: 15px; }
+        #assembly-area { flex-grow: 1; position: relative; background-image: radial-gradient(#222 1px, transparent 1px); background-size: 20px 20px; }
+        
+        /* Realistic 2D/3D Parts */
+        .p-capsule { width: 50px; height: 40px; background: linear-gradient(#eee, #888); border-radius: 50% 50% 10% 10%; border: 2px solid #444; }
+        .p-tank { width: 50px; height: 80px; background: linear-gradient(to right, #ccc, #fff, #ccc); border: 2px solid #555; }
+        .p-engine { width: 40px; height: 30px; background: #333; clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%); }
+
+        /* 2. FLIGHT SCREEN */
+        #flight-space { width: 100vw; height: 100vh; display: none; background: linear-gradient(#000, #1a1a2e); position: relative; }
+        #rocket-sim { position: absolute; bottom: 50px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
         
         /* UI Controls */
-        .controls { position: fixed; bottom: 20px; width: 100%; display: flex; justify-content: space-around; }
-        .btn { background: rgba(255,255,255,0.2); border: 2px solid white; color: white; padding: 15px; border-radius: 10px; }
+        #controls { position: fixed; bottom: 20px; width: 100%; display: flex; justify-content: space-around; pointer-events: none; }
+        .c-btn { pointer-events: auto; background: rgba(255,255,255,0.1); border: 2px solid #fff; color: #fff; padding: 15px; border-radius: 10px; font-weight: bold; }
         
-        #thrust-panel { position: fixed; right: 10px; top: 30%; display: flex; flex-direction: column; align-items: center; }
-        #thrust-slider { appearance: slider-vertical; width: 30px; height: 200px; }
+        #thrust-panel { position: fixed; right: 20px; top: 30%; height: 200px; display: flex; flex-direction: column; align-items: center; }
+        #thrust-slider { appearance: slider-vertical; width: 40px; height: 100%; background: #444; }
         
-        #launch-screen { text-align: center; padding-top: 50px; }
-        .part { border: 1px solid gray; padding: 10px; margin: 5px; display: inline-block; cursor: pointer; }
+        #launch-btn { position: fixed; top: 20px; right: 20px; background: #e94560; color: white; border: none; padding: 10px 20px; border-radius: 5px; font-size: 18px; }
     </style>
 </head>
 <body>
 
-    <div id="launch-screen">
-        <h1>🚀 ROCKET BUILDER</h1>
-        <div id="garage">
-            <div class="part" onclick="addPart('📦 Capsule')">📦 Capsule</div>
-            <div class="part" onclick="addPart('🛢️ Fuel Tank')">🛢️ Fuel Tank</div>
-            <div class="part" onclick="addPart('🔥 Engine')">🔥 Engine</div>
+    <div id="builder">
+        <div id="parts-menu">
+            <div class="p-capsule" onclick="addPart('capsule')"></div>
+            <div class="p-tank" onclick="addPart('tank')"></div>
+            <div class="p-engine" onclick="addPart('engine')"></div>
         </div>
-        <p id="build-status">No parts connected...</p>
-        <button class="btn" style="background: #238636;" onclick="startLaunch()">LAUNCH! 🚀</button>
+        <div id="assembly-area" id="rocket-build-target">
+            <h3 style="text-align:center; opacity:0.5;">Tap parts to Build</h3>
+        </div>
+        <button id="launch-btn" onclick="goLaunch()">LAUNCH 🚀</button>
     </div>
 
-    <div id="space">
-        <div id="rocket">🚀</div>
-        
+    <div id="flight-space">
+        <div id="rocket-sim">
+            <div class="p-capsule"></div>
+            <div class="p-tank" id="flight-tank"></div>
+            <div class="p-engine"></div>
+            <div id="flame" style="display:none; width:20px; height:40px; background:orange; filter:blur(5px); border-radius:0 0 50% 50%;"></div>
+        </div>
+
         <div id="thrust-panel">
-            <span>ON/OFF</span>
+            <span id="on-off">OFF</span>
             <input type="range" id="thrust-slider" min="0" max="100" value="0">
             <span>THRUST</span>
         </div>
 
-        <div class="controls">
-            <button class="btn" onmousedown="move(-10)" onmouseup="stopMove()">LEFT ⬅️</button>
-            <button class="btn" onmousedown="move(10)" onmouseup="stopMove()">RIGHT ➡️</button>
+        <div id="controls">
+            <button class="c-btn" id="l-btn">LEFT ⬅️</button>
+            <button class="c-btn" id="r-btn">RIGHT ➡️</button>
         </div>
     </div>
 
     <script>
-        let speed = 0;
-        let rocketPos = 50;
+        let hasEngine = false;
+        let isFlying = false;
 
-        function addPart(name) {
-            document.getElementById('build-status').innerText += " + " + name;
+        function addPart(type) {
+            const area = document.getElementById('assembly-area');
+            const part = document.createElement('div');
+            part.className = 'p-' + type;
+            part.style.margin = "5px auto";
+            area.appendChild(part);
+            if(type === 'engine') hasEngine = true;
         }
 
-        function startLaunch() {
-            document.getElementById('launch-screen').style.display = 'none';
-            document.getElementById('space').style.display = 'block';
+        function goLaunch() {
+            if(!hasEngine) { alert("Bhai, bina engine ke rocket phat jayega! 💀"); return; }
+            document.getElementById('builder').style.display = 'none';
+            document.getElementById('flight-space').style.display = 'block';
+            isFlying = true;
         }
 
-        function move(dir) {
-            rocketPos += dir;
-            document.getElementById('rocket').style.left = rocketPos + '%';
+        // Thrust Control
+        const slider = document.getElementById('thrust-slider');
+        const flame = document.getElementById('flame');
+        const status = document.getElementById('on-off');
+
+        slider.oninput = function() {
+            let val = this.value;
+            if(val > 0) {
+                flame.style.display = 'block';
+                flame.style.height = (val/2) + 'px';
+                status.innerText = "ON";
+                status.style.color = "lime";
+            } else {
+                flame.style.display = 'none';
+                status.innerText = "OFF";
+                status.style.color = "red";
+            }
         }
     </script>
 </body>
