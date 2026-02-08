@@ -2,105 +2,109 @@
 <html>
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>SpaceX Desi Simulator 🚀</title>
+    <title>Earth to Moon: Parachute Pro 🚀</title>
     <style>
-        body { margin: 0; background: #050b14; color: white; font-family: sans-serif; overflow: hidden; touch-action: none; }
+        body { margin: 0; background: #000; color: white; font-family: sans-serif; overflow: hidden; touch-action: none; }
         
-        /* 1. BUILDER SCREEN (Garage) */
+        /* 1. BUILDER SCREEN */
         #builder { width: 100vw; height: 100vh; background: #1a1a2e; display: flex; }
-        #parts-menu { width: 80px; background: #16213e; border-right: 2px solid #444; padding: 10px; display: flex; flex-direction: column; gap: 15px; }
-        #assembly-area { flex-grow: 1; position: relative; background-image: radial-gradient(#222 1px, transparent 1px); background-size: 20px 20px; }
+        #parts-menu { width: 85px; background: #16213e; border-right: 2px solid #444; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+        .p-chute { width: 40px; height: 20px; background: #c0392b; border-radius: 20px 20px 0 0; border: 1px solid #fff; }
         
-        /* Realistic 2D/3D Parts */
-        .p-capsule { width: 50px; height: 40px; background: linear-gradient(#eee, #888); border-radius: 50% 50% 10% 10%; border: 2px solid #444; }
-        .p-tank { width: 50px; height: 80px; background: linear-gradient(to right, #ccc, #fff, #ccc); border: 2px solid #555; }
-        .p-engine { width: 40px; height: 30px; background: #333; clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%); }
+        /* 2. FLIGHT WORLD */
+        #flight { width: 100vw; height: 100vh; display: none; background: #87CEEB; position: relative; overflow: hidden; }
+        #rocket { position: absolute; bottom: 50px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; z-index: 10; }
+        
+        /* Earth & Moon Visuals */
+        #earth { position: absolute; bottom: -500px; left: 50%; transform: translateX(-50%); width: 2000px; height: 1000px; background: #2ecc71; border-radius: 50%; }
+        #moon { position: absolute; top: -2000px; left: 50%; transform: translateX(-50%); width: 300px; height: 300px; background: #bdc3c7; border-radius: 50%; box-shadow: inset -20px -20px 50px #7f8c8d; }
 
-        /* 2. FLIGHT SCREEN */
-        #flight-space { width: 100vw; height: 100vh; display: none; background: linear-gradient(#000, #1a1a2e); position: relative; }
-        #rocket-sim { position: absolute; bottom: 50px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
-        
-        /* UI Controls */
-        #controls { position: fixed; bottom: 20px; width: 100%; display: flex; justify-content: space-around; pointer-events: none; }
-        .c-btn { pointer-events: auto; background: rgba(255,255,255,0.1); border: 2px solid #fff; color: #fff; padding: 15px; border-radius: 10px; font-weight: bold; }
-        
-        #thrust-panel { position: fixed; right: 20px; top: 30%; height: 200px; display: flex; flex-direction: column; align-items: center; }
-        #thrust-slider { appearance: slider-vertical; width: 40px; height: 100%; background: #444; }
-        
-        #launch-btn { position: fixed; top: 20px; right: 20px; background: #e94560; color: white; border: none; padding: 10px 20px; border-radius: 5px; font-size: 18px; }
+        /* Parachute Visual */
+        #parachute { width: 80px; height: 50px; background: #e74c3c; border-radius: 50% 50% 0 0; position: absolute; top: -60px; display: none; }
+
+        /* Controls */
+        .stats { position: fixed; top: 10px; left: 10px; background: rgba(0,0,0,0.6); padding: 5px; font-size: 12px; }
+        #thrust-ctrl { position: fixed; right: 10px; bottom: 20px; height: 150px; }
+        #chute-btn { position: fixed; left: 20px; bottom: 20px; padding: 15px; background: #c0392b; border: none; color: white; border-radius: 50%; display: none; }
     </style>
 </head>
 <body>
 
     <div id="builder">
         <div id="parts-menu">
-            <div class="p-capsule" onclick="addPart('capsule')"></div>
-            <div class="p-tank" onclick="addPart('tank')"></div>
-            <div class="p-engine" onclick="addPart('engine')"></div>
+            <div class="p-chute" onclick="addPart('chute')"></div>
+            <div style="width:40px;height:40px;background:#eee;border-radius:50% 50% 0 0" onclick="addPart('capsule')"></div>
+            <div style="width:44px;height:60px;background:#ccc" onclick="addPart('tank')"></div>
+            <div style="width:36px;height:20px;background:#333" onclick="addPart('engine')"></div>
         </div>
-        <div id="assembly-area" id="rocket-build-target">
-            <h3 style="text-align:center; opacity:0.5;">Tap parts to Build</h3>
+        <div id="assembly" style="flex-grow:1; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+            <div id="rocket-build"></div>
+            <button onclick="launch()" style="margin-top:20px; padding:10px 20px; background:#27ae60; color:white; border:none;">IGNITION 🚀</button>
         </div>
-        <button id="launch-btn" onclick="goLaunch()">LAUNCH 🚀</button>
     </div>
 
-    <div id="flight-space">
-        <div id="rocket-sim">
-            <div class="p-capsule"></div>
-            <div class="p-tank" id="flight-tank"></div>
-            <div class="p-engine"></div>
-            <div id="flame" style="display:none; width:20px; height:40px; background:orange; filter:blur(5px); border-radius:0 0 50% 50%;"></div>
+    <div id="flight">
+        <div id="earth"></div>
+        <div id="moon"></div>
+        <div class="stats">
+            ALT: <span id="alt">0</span>m | VEL: <span id="vel">0</span>m/s <br>
+            GRAVITY: <span id="grav">Earth</span>
+        </div>
+        
+        <div id="rocket">
+            <div id="parachute"></div>
+            <div id="r-view"></div>
+            <div id="flame" style="width:15px; background:orange; height:0px;"></div>
         </div>
 
-        <div id="thrust-panel">
-            <span id="on-off">OFF</span>
-            <input type="range" id="thrust-slider" min="0" max="100" value="0">
-            <span>THRUST</span>
-        </div>
-
-        <div id="controls">
-            <button class="c-btn" id="l-btn">LEFT ⬅️</button>
-            <button class="c-btn" id="r-btn">RIGHT ➡️</button>
-        </div>
+        <button id="chute-btn" onclick="deployChute()">🪂</button>
+        <input type="range" id="thrust-ctrl" min="0" max="100" value="0" orient="vertical">
     </div>
 
     <script>
-        let hasEngine = false;
-        let isFlying = false;
+        let alt = 0; let vel = 0; let g = 0.5; let hasChute = false; let chuteOpen = false;
 
-        function addPart(type) {
-            const area = document.getElementById('assembly-area');
-            const part = document.createElement('div');
-            part.className = 'p-' + type;
-            part.style.margin = "5px auto";
-            area.appendChild(part);
-            if(type === 'engine') hasEngine = true;
+        function addPart(t) {
+            const d = document.createElement('div');
+            d.style.width = "40px"; d.style.border = "1px solid #444";
+            if(t==='chute') { d.style.background="#c0392b"; d.style.height="10px"; hasChute=true; }
+            if(t==='capsule') { d.style.background="#eee"; d.style.height="30px"; d.style.borderRadius="50% 50% 0 0"; }
+            if(t==='tank') { d.style.background="#ccc"; d.style.height="50px"; }
+            if(t==='engine') { d.style.background="#333"; d.style.height="15px"; }
+            document.getElementById('rocket-build').appendChild(d);
         }
 
-        function goLaunch() {
-            if(!hasEngine) { alert("Bhai, bina engine ke rocket phat jayega! 💀"); return; }
-            document.getElementById('builder').style.display = 'none';
-            document.getElementById('flight-space').style.display = 'block';
-            isFlying = true;
+        function launch() {
+            document.getElementById('builder').style.display='none';
+            document.getElementById('flight').style.display='block';
+            document.getElementById('r-view').innerHTML = document.getElementById('rocket-build').innerHTML;
+            gameLoop();
         }
 
-        // Thrust Control
-        const slider = document.getElementById('thrust-slider');
-        const flame = document.getElementById('flame');
-        const status = document.getElementById('on-off');
+        function deployChute() { if(hasChute && vel < 0) chuteOpen = true; }
 
-        slider.oninput = function() {
-            let val = this.value;
-            if(val > 0) {
-                flame.style.display = 'block';
-                flame.style.height = (val/2) + 'px';
-                status.innerText = "ON";
-                status.style.color = "lime";
-            } else {
-                flame.style.display = 'none';
-                status.innerText = "OFF";
-                status.style.color = "red";
-            }
+        function gameLoop() {
+            setInterval(() => {
+                let thrust = document.getElementById('thrust-ctrl').value / 10;
+                document.getElementById('flame').style.height = (thrust * 10) + "px";
+
+                // Gravity Logic (Earth vs Moon)
+                if(alt > 1000) { g = 0.1; document.getElementById('grav').innerText = "Moon"; document.getElementById('flight').style.background = "#000"; }
+                else { g = 0.5; document.getElementById('grav').innerText = "Earth"; document.getElementById('flight').style.background = "#87CEEB"; }
+
+                let airResist = chuteOpen ? 0.8 : 0;
+                vel += (thrust - g) + airResist;
+                alt += vel;
+
+                if(alt <= 0) { alt = 0; vel = 0; chuteOpen = false; }
+                if(alt > 50 && vel < 0 && hasChute) document.getElementById('chute-btn').style.display = 'block';
+                
+                document.getElementById('parachute').style.display = chuteOpen ? 'block' : 'none';
+                document.getElementById('moon').style.top = (2000 - alt) + "px";
+                document.getElementById('earth').style.bottom = (-500 - alt) + "px";
+                document.getElementById('alt').innerText = Math.floor(alt);
+                document.getElementById('vel').innerText = vel.toFixed(1);
+            }, 50);
         }
     </script>
 </body>
